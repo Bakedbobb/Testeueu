@@ -17,3 +17,8 @@ $lista = foreach ($u in $wyniki) {
 $lista = $lista | Sort-Object Klasa, Uczen
 $lista | Format-Table Klasa, Uczen -GroupBy Klasa
 $lista | Select-Object Klasa, Uczen | Export-Csv "$env:USERPROFILE\Desktop\uczniowie.csv" -NoTypeInformation -Encoding UTF8 -Delimiter ';'
+
+
+$plik = Join-Path ([Environment]::GetFolderPath('Desktop')) 'uczniowie.csv'
+$lista | Select-Object Klasa, Uczen | Export-Csv $plik -NoTypeInformation -Encoding UTF8 -Delimiter ';'
+$plik
