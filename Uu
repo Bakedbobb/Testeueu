@@ -3,15 +3,18 @@ $s = New-Object DirectoryServices.DirectorySearcher([ADSI]"LDAP://$base")
 $s.Filter = "(&(objectCategory=person)(objectClass=user))"
 $s.PageSize = 1000
 
-$lista = $s.FindAll() | ForEach-Object {
-  $dn = $_.Properties.distinguishedname[0]
-  $null = $dn -match 'OU=(Klasa[^,]+)'
+$lista = foreach ($u in $s.FindAll()) {
+  $p  = $u.Properties
+  $dn = "$($p['distinguishedname'])"
+  $klasa = if ($dn -match 'OU=(Klasa[^,]+)') { $matches[1] } else { '?' }
+  $imie  = "$($p['displayname'])"
+  if (-not $imie) { $imie = "$($p['name'])" }
   [pscustomobject]@{
-    Klasa = $matches[1]
-    Uczen = $_.Properties.displayname[0]
-    Login = $_.Properties.samaccountname[0]
+    Klasa = $klasa
+    Uczen = $imie
+    Login = "$($p['samaccountname'])"
   }
-} | Sort-Object Klasa, Uczen
+}
 
-$lista | Format-Table -GroupBy Klasa
-$lista | Export-Csv "$env:USERPROFILE\Desktop\uczniowie.csv" -NoTypeInformation -Encoding UTF8 -Delimiter ';'
+$lista | Sort-Object Klasa, Uczen | Format-Table -GroupBy Klasa
+$lista | Sort-Object Klasa, Uczen | Export-Csv "$env:USERPROFILE\Desktop\uczniowie.csv" -NoTypeInformation -Encoding UTF8 -Delimiter ';'
