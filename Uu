@@ -2,19 +2,18 @@ $base = "OU=Klasy," + ([ADSI]"LDAP://RootDSE").defaultNamingContext
 $s = New-Object DirectoryServices.DirectorySearcher([ADSI]"LDAP://$base")
 $s.Filter = "(&(objectCategory=person)(objectClass=user))"
 $s.PageSize = 1000
+$wyniki = $s.FindAll()
 
-$lista = foreach ($u in $s.FindAll()) {
-  $p  = $u.Properties
-  $dn = "$($p['distinguishedname'])"
-  $klasa = if ($dn -match 'OU=(Klasa[^,]+)') { $matches[1] } else { '?' }
-  $imie  = "$($p['displayname'])"
-  if (-not $imie) { $imie = "$($p['name'])" }
-  [pscustomobject]@{
-    Klasa = $klasa
-    Uczen = $imie
-    Login = "$($p['samaccountname'])"
-  }
+$lista = foreach ($u in $wyniki) {
+  $p = $u.Properties
+  $dn = [string]($p['distinguishedname'] | Select-Object -First 1)
+  $m = [regex]::Match($dn, 'OU=(Klasa[^,]+)')
+  if ($m.Success) { $klasa = $m.Groups[1].Value } else { $klasa = '?' }
+  $imie = [string]($p['displayname'] | Select-Object -First 1)
+  if (-not $imie) { $imie = [string]($p['name'] | Select-Object -First 1) }
+  New-Object PSObject -Property @{ Klasa = $klasa; Uczen = $imie }
 }
 
-$lista | Sort-Object Klasa, Uczen | Format-Table -GroupBy Klasa
-$lista | Sort-Object Klasa, Uczen | Export-Csv "$env:USERPROFILE\Desktop\uczniowie.csv" -NoTypeInformation -Encoding UTF8 -Delimiter ';'
+$lista = $lista | Sort-Object Klasa, Uczen
+$lista | Format-Table Klasa, Uczen -GroupBy Klasa
+$lista | Select-Object Klasa, Uczen | Export-Csv "$env:USERPROFILE\Desktop\uczniowie.csv" -NoTypeInformation -Encoding UTF8 -Delimiter ';'
