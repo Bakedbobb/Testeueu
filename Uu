@@ -1,0 +1,17 @@
+$base = "OU=Klasy," + ([ADSI]"LDAP://RootDSE").defaultNamingContext
+$s = New-Object DirectoryServices.DirectorySearcher([ADSI]"LDAP://$base")
+$s.Filter = "(&(objectCategory=person)(objectClass=user))"
+$s.PageSize = 1000
+
+$lista = $s.FindAll() | ForEach-Object {
+  $dn = $_.Properties.distinguishedname[0]
+  $null = $dn -match 'OU=(Klasa[^,]+)'
+  [pscustomobject]@{
+    Klasa = $matches[1]
+    Uczen = $_.Properties.displayname[0]
+    Login = $_.Properties.samaccountname[0]
+  }
+} | Sort-Object Klasa, Uczen
+
+$lista | Format-Table -GroupBy Klasa
+$lista | Export-Csv "$env:USERPROFILE\Desktop\uczniowie.csv" -NoTypeInformation -Encoding UTF8 -Delimiter ';'
